@@ -15,9 +15,9 @@ body{
   font-size:15px;line-height:1.4;color:#1f2937;background:#f5f6f8;
   -webkit-text-size-adjust:100%;
 }
-header{flex:0 0 auto;background:#fff;border-bottom:1px solid #e6e8eb;padding:8px 10px}
+header{flex:0 0 auto;background:#fff;border-bottom:1px solid #e6e8eb;padding:6px 10px}
 .row{display:flex;align-items:center;gap:8px}
-.row+.row{margin-top:8px}
+.row+.row{margin-top:6px}
 h1{margin:0;font-size:15px;font-weight:600;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{
   font-family:inherit;font-size:14px;color:#1f2937;background:#fff;
@@ -27,11 +27,12 @@ button{
 button:active{background:#eef1f5}
 button.primary{background:#1a73e8;border-color:#1a73e8;color:#fff;font-weight:500}
 button.danger{color:#c0392b;border-color:#eccaca}
+#fold{color:#4b5563;font-size:13px;padding:0 8px}
 select{
   font-family:inherit;font-size:14px;height:40px;border:1px solid #d7dbe0;border-radius:10px;
   background:#fff;padding:0 6px;flex:1 1 auto;min-width:0;color:#1f2937;
 }
-#cards{flex:0 1 auto;max-height:34vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 10px 0;background:#f5f6f8}
+#cards{flex:0 1 auto;max-height:26vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 10px 0;background:#f5f6f8}
 .card{background:#fff;border:1px solid #e6e8eb;border-radius:12px;margin-bottom:8px;overflow:hidden}
 .chead{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;min-height:48px}
 .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
@@ -54,7 +55,7 @@ select{
 .opt{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid #e3e6ea;border-radius:10px;background:#fafbfc;font-size:13px;color:#4b5563}
 .opt input{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:#1a73e8}
 .info{margin-top:8px;font-size:12.5px;line-height:1.5;color:#6b7280;word-break:break-word}
-#cvwrap{flex:1 1 auto;position:relative;min-height:42vh;background:#fff;border-top:1px solid #e6e8eb}
+#cvwrap{flex:1 1 auto;position:relative;min-height:30vh;background:#fff;border-top:1px solid #e6e8eb}
 #cv{position:absolute;left:0;top:0;display:block;touch-action:none;background:#fff}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;font-size:11px;color:#b3b8bf;pointer-events:none;white-space:nowrap;transition:opacity .5s}
 .zoom{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
@@ -65,37 +66,39 @@ select{
 }
 .sub{display:none;font-size:12px;color:#8a8f98;margin-top:3px}
 @media (min-width:560px){
-  header{padding:10px 14px}
+  header{padding:8px 14px}
   h1{font-size:17px}
   .sub{display:block}
   .chead{min-height:50px;padding:6px 8px 6px 12px}
   .params{grid-template-columns:repeat(auto-fit,minmax(96px,140px));gap:10px}
   .p input{max-width:140px}
   .tsel,#typeSel{max-width:420px}
-  #cards{max-height:38vh;padding:10px 14px 0}
+  #cards{max-height:30vh;padding:10px 14px 0}
   .cbody{padding:12px 14px 14px}
 }
+@media (max-height:520px){.sub{display:none}}
 </style>
 </head>
 <body>
 <header>
   <div class="row">
     <h1>函数图像生成器</h1>
-    <button id="reset" title="回到原点为中心的默认范围">重置</button>
+    <button id="reset" title="回到默认范围（每小格 1 个单位）">重置</button>
     <button id="save" title="把当前画面导出为 PNG">保存图片</button>
     <button id="clear" class="danger" title="删除全部曲线">清空</button>
   </div>
-  <div class="sub">改数字，曲线即刻重画 · 支持二次 / 一次 / 反比例 / 指数 / 对数 / 正弦</div>
+  <div class="sub">每小格 = 1 个单位 · 改数字曲线即刻重画 · 支持二次 / 一次 / 反比例 / 指数 / 对数 / 正弦</div>
   <div class="row">
     <select id="typeSel" aria-label="选择函数类型"></select>
     <button id="add" class="primary">＋ 添加函数</button>
+    <button id="fold" title="收起参数卡片，把画布放得更大">收起 ▴</button>
   </div>
 </header>
 <div id="cards"></div>
 <div id="cvwrap">
   <canvas id="cv"></canvas>
   <div class="zoom"><button id="zin" title="放大">＋</button><button id="zout" title="缩小">－</button></div>
-  <div id="hint">单指拖动 · 双指缩放</div>
+  <div id="hint">每小格 = 1 个单位 · 视图固定，用 ＋ / － 缩放</div>
 </div>
 <script>
 (function(){
@@ -103,26 +106,29 @@ select{
 
 /* ================== 函数类型定义：[输入名, 键, 默认值] ================== */
 var TYPES={
-  quad:{name:'二次函数 y=ax²+bx+c',params:[['a','a',1],['b','b',0],['c','c',0]],
+  quad:{name:'二次函数 y=ax²+bx+c',sname:'二次函数',params:[['a','a',1],['b','b',0],['c','c',0]],
         f:function(x,p){return p.a*x*x+p.b*x+p.c;}},
-  lin:{name:'一次函数 y=kx+b',params:[['k','k',1],['b','b',0]],
+  lin:{name:'一次函数 y=kx+b',sname:'一次函数',params:[['k','k',1],['b','b',0]],
         f:function(x,p){return p.k*x+p.b;}},
-  inv:{name:'反比例函数 y=k/x',params:[['k','k',1]],
+  inv:{name:'反比例函数 y=k/x',sname:'反比例函数',params:[['k','k',1]],
         f:function(x,p){return x===0?NaN:p.k/x;}},
-  exp:{name:'指数函数 y=a·b^x',params:[['a','a',1],['b','b',2]],
+  exp:{name:'指数函数 y=a·b^x',sname:'指数函数',params:[['a','a',1],['b','b',2]],
         f:function(x,p){return p.a*Math.pow(p.b,x);}},
-  log:{name:'对数函数 y=a·log_b(x)',params:[['a','a',1],['b','b',10]],
+  log:{name:'对数函数 y=a·log_b(x)',sname:'对数函数',params:[['a','a',1],['b','b',10]],
         f:function(x,p){return (p.b>0&&p.b!==1&&x>0)?p.a*Math.log(x)/Math.log(p.b):NaN;}},
-  sin:{name:'正弦函数 y=A·sin(ωx+φ)',params:[['A','A',1],['ω','w',1],['φ','phi',0]],
+  sin:{name:'正弦函数 y=A·sin(ωx+φ)',sname:'正弦函数',params:[['A','A',1],['ω','w',1],['φ','phi',0]],
         f:function(x,p){return p.A*Math.sin(p.w*x+p.phi);}}
 };
 var PALETTE=['#e5484d','#1a73e8','#12a150','#8e4ec6','#f76b15','#0aa2c0'];
+
+/* 默认视野：看得清 0 到 20，每小格正好 1 个单位 */
+var VIEW_CX=5,VIEW_CY=5,VIEW_SPAN=32.5;
+var CELL_MIN=8,CELL_MAX=160;
 
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var cardsEl=document.getElementById('cards');
 var W=0,H=0,dpr=1,ox=0,oy=0,scale=40,inited=false;
 var curves=[],uid=0;
-var NARROW=(window.innerWidth||document.documentElement.clientWidth||400)<640;
 
 /* ================== 小工具 ================== */
 function fmt(v){
@@ -166,21 +172,23 @@ function exprOf(c){
   }
   return 'y = ?';
 }
-function unitStep(){
-  var raw=72/scale;
-  var p=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10));
-  var m=raw/p;
-  var s=m<=1?1:m<=2?2:m<=5?5:10;
-  return s*p;
+/* 网格：每小格固定 1 个单位 */
+function unitStep(){return 1;}
+/* 刻度数字：格子够大就每个整数都标，小屏每 5 个标一个 */
+function labelStep(){
+  var u=scale*unitStep();
+  if(u>=28)return 1;
+  if(u>=7.5)return 5;
+  return 10;
 }
-function clampScale(s){return Math.max(2,Math.min(4000,s));}
+function clampScale(s){return Math.max(CELL_MIN,Math.min(CELL_MAX,s));}
 
 /* ================== 曲线 ================== */
 function newCurve(type){
   var t=TYPES[type],p={},i;
   for(i=0;i<t.params.length;i++)p[t.params[i][1]]=t.params[i][2];
   uid++;
-  return {id:uid,type:type,p:p,color:PALETTE[(uid-1)%PALETTE.length],inv:false,show:true,open:!NARROW};
+  return {id:uid,type:type,p:p,color:PALETTE[(uid-1)%PALETTE.length],inv:false,show:true,open:false};
 }
 
 /* ================== 卡片 ================== */
@@ -277,45 +285,62 @@ function renderCards(){
 }
 
 /* ================== 视图 ================== */
+function setCenter(cx,cy){ox=W/2-cx*scale;oy=H/2+cy*scale;}
 function resize(){
   var wrap=document.getElementById('cvwrap');
   var nW=Math.max(1,wrap.clientWidth),nH=Math.max(1,wrap.clientHeight);
   var ndpr=Math.min(window.devicePixelRatio||1,2);
-  if(inited){
-    if(nW===W&&nH===H&&ndpr===dpr)return;
-    ox+=(nW-W)/2;oy+=(nH-H)/2;
-  }
+  if(inited&&nW===W&&nH===H&&ndpr===dpr)return;
+  var wcx=VIEW_CX,wcy=VIEW_CY;
+  if(inited){wcx=(W/2-ox)/scale;wcy=(oy-H/2)/scale;}
   W=nW;H=nH;dpr=ndpr;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   cv.style.width=W+'px';cv.style.height=H+'px';
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(!inited){inited=true;resetView();return;}
+  setCenter(wcx,wcy);
   draw();
 }
 function resetView(){
-  var s=Math.min(W/22,H/14);
-  scale=clampScale(s);
-  ox=W/2;oy=H/2;
+  scale=clampScale(Math.min(W/VIEW_SPAN,H/VIEW_SPAN));
+  setCenter(VIEW_CX,VIEW_CY);
+  draw();
+}
+/* 缩放：只缩放，不平移，画面中心始终锁在同一个点上 */
+function zoomBy(f){
+  var cx=(W/2-ox)/scale,cy=(oy-H/2)/scale;
+  var ns=clampScale(scale*f);
+  if(ns===scale)return;
+  scale=ns;
+  setCenter(cx,cy);
   draw();
 }
 
 /* ================== 绘制 ================== */
 function drawGrid(){
-  var step=unitStep(),i,i0,i1,x,y,sx,sy;
-  ctx.strokeStyle='#e9ecef';ctx.lineWidth=1;
-  i0=Math.ceil(((0-ox)/scale)/step);i1=Math.floor(((W-ox)/scale)/step);
+  var i,i0,i1,x,y,sx,sy;
+  var step=unitStep(),em=5;
+  i0=Math.floor((0-ox)/scale/step);i1=Math.ceil((W-ox)/scale/step);
+  if(i1-i0>400){i1=i0+400;}
   for(i=i0;i<=i1;i++){
     x=i*step;sx=Math.round(ox+x*scale)+0.5;
+    if(sx<-2||sx>W+2)continue;
+    ctx.strokeStyle=(Math.abs(i)%em===0)?'#dde3e9':'#eef1f5';
+    ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke();
   }
-  i0=Math.ceil(((oy-H)/scale)/step);i1=Math.floor((oy/scale)/step);
+  i0=Math.floor((oy-H)/scale/step);i1=Math.ceil(oy/scale/step);
+  if(i1-i0>400){i1=i0+400;}
   for(i=i0;i<=i1;i++){
     y=i*step;sy=Math.round(oy-y*scale)+0.5;
+    if(sy<-2||sy>H+2)continue;
+    ctx.strokeStyle=(Math.abs(i)%em===0)?'#dde3e9':'#eef1f5';
+    ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(W,sy);ctx.stroke();
   }
 }
 function drawAxes(){
-  var step=unitStep(),i,i0,i1,x,y,sx,sy;
+  var ls=labelStep(),i,i0,i1,x,y,sx,sy;
   var y0=Math.round(oy)+0.5,x0=Math.round(ox)+0.5;
   ctx.strokeStyle='#b6bcc4';ctx.lineWidth=1.3;
   ctx.beginPath();ctx.moveTo(0,y0);ctx.lineTo(W,y0);ctx.stroke();
@@ -330,27 +355,29 @@ function drawAxes(){
   ctx.textAlign='right';ctx.textBaseline='alphabetic';
   ctx.fillText('x',W-18,y0-8);
   ctx.textAlign='left';ctx.fillText('y',x0+10,16);
-  if(W>=480){ctx.textAlign='right';ctx.fillText('O',x0-6,y0+15);}
+  if(W>=360){ctx.textAlign='right';ctx.fillText('O',x0-6,y0+15);}
 
-  if(step*scale>=44){
-    ctx.font='11px -apple-system,"PingFang SC",sans-serif';
-    ctx.fillStyle='#8a9099';
-    ctx.textAlign='center';
-    i0=Math.ceil(((0-ox)/scale)/step);i1=Math.floor(((W-ox)/scale)/step);
-    for(i=i0;i<=i1;i++){
-      if(i===0)continue;
-      x=i*step;sx=ox+x*scale;
-      ctx.fillText(fmt(x),sx,y0+15);
-    }
-    ctx.textAlign='right';
-    i0=Math.ceil(((oy-H)/scale)/step);i1=Math.floor((oy/scale)/step);
-    for(i=i0;i<=i1;i++){
-      if(i===0)continue;
-      y=i*step;sy=oy-y*scale;
-      ctx.fillText(fmt(y),x0-6,sy+4);
-    }
-    ctx.textAlign='left';
+  ctx.font='11px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillStyle='#8a9099';
+  ctx.textAlign='center';
+  i0=Math.floor((0-ox)/scale);i1=Math.ceil((W-ox)/scale);
+  if(i1-i0>400)i1=i0+400;
+  for(i=i0;i<=i1;i++){
+    if(i===0||Math.abs(i)%ls!==0)continue;
+    sx=ox+i*scale;
+    if(sx<8||sx>W-8)continue;
+    ctx.fillText(String(i),sx,y0+15);
   }
+  ctx.textAlign='right';
+  i0=Math.floor((oy-H)/scale);i1=Math.ceil(oy/scale);
+  if(i1-i0>400)i1=i0+400;
+  for(i=i0;i<=i1;i++){
+    if(i===0||Math.abs(i)%ls!==0)continue;
+    sy=oy-i*scale;
+    if(sy<10||sy>H-2)continue;
+    ctx.fillText(String(i),x0-6,sy+4);
+  }
+  ctx.textAlign='left';
 }
 function dash(horizontal){
   ctx.save();
@@ -565,7 +592,7 @@ function draw(){
     if(c.inv)plotInverse(c);
   });
   var placed=[];
-  if(ox>26&&W>=480)placed.push({x:ox-24,y:oy+4,w:20,h:14});
+  if(ox>26&&W>=360)placed.push({x:ox-24,y:oy+4,w:20,h:14});
   if(W-ox>16)placed.push({x:ox+6,y:6,w:12,h:14});
   if(W-ox>30)placed.push({x:W-34,y:oy-18,w:16,h:14});
   var lg=legendGeom();
@@ -575,76 +602,63 @@ function draw(){
   drawInfos();
 }
 
-/* ================== 交互 ================== */
+/* ================== 交互：视图固定，只支持缩放，不支持拖动平移 ================== */
 var hintEl=document.getElementById('hint'),hintDone=false;
 function hideHint(){if(hintDone)return;hintDone=true;if(hintEl)hintEl.style.opacity='0';}
-setTimeout(hideHint,6000);
-var ptrs=new Map(),prevG=null;
-function gesture(restart){
-  if(restart||ptrs.size===0){prevG=null;return;}
-  var pts=Array.from(ptrs.values());
-  if(pts.length===1){
-    var p=pts[0];
-    if(prevG&&prevG.type==='pan'){
-      ox+=p.x-prevG.x;oy+=p.y-prevG.y;
-      draw();
-      prevG={type:'pan',x:p.x,y:p.y};
-    }else prevG={type:'pan',x:p.x,y:p.y};
-  }else if(pts.length>=2){
-    var a=pts[0],b=pts[1];
-    var d=Math.hypot(a.x-b.x,a.y-b.y);
-    var c={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-    if(prevG&&prevG.type==='pinch'&&prevG.d>8){
-      var rect=cv.getBoundingClientRect();
-      var px=prevG.c.x-rect.left,py=prevG.c.y-rect.top;
-      var ns=clampScale(scale*d/prevG.d),real=ns/scale;
-      ox=px-(px-ox)*real;oy=py-(py-oy)*real;scale=ns;
-      ox+=(c.x-rect.left)-px;oy+=(c.y-rect.top)-py;
-      draw();
-    }
-    prevG={type:'pinch',d:d,c:c};
-  }
-}
+setTimeout(hideHint,7000);
+var ptrs=new Map(),prevD=0;
 cv.addEventListener('pointerdown',function(e){
   hideHint();
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  gesture(true);
+  prevD=0;
 });
 cv.addEventListener('pointermove',function(e){
   if(!ptrs.has(e.pointerId))return;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  gesture(false);
+  if(ptrs.size<2){prevD=0;return;}
+  var pts=Array.from(ptrs.values()),a=pts[0],b=pts[1];
+  var d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(prevD>8&&d>8){
+    var f=d/prevD;
+    if(f<0.7)f=0.7;if(f>1.4)f=1.4;
+    zoomBy(f);
+  }
+  prevD=d;
 });
-function ptrEnd(e){ptrs.delete(e.pointerId);gesture(true);}
+function ptrEnd(e){ptrs.delete(e.pointerId);prevD=0;}
 cv.addEventListener('pointerup',ptrEnd);
 cv.addEventListener('pointercancel',ptrEnd);
 cv.addEventListener('lostpointercapture',ptrEnd);
 cv.addEventListener('wheel',function(e){
   e.preventDefault();
-  var rect=cv.getBoundingClientRect();
-  zoomAt(e.clientX-rect.left,e.clientY-rect.top,e.deltaY<0?1.12:1/1.12);
+  zoomBy(e.deltaY<0?1.1:1/1.1);
 },{passive:false});
-function zoomAt(px,py,f){
-  var ns=clampScale(scale*f),real=ns/scale;
-  ox=px-(px-ox)*real;oy=py-(py-oy)*real;scale=ns;
-  draw();
-}
 
 /* ================== 顶部按钮 ================== */
 var typeSel=document.getElementById('typeSel');
 Object.keys(TYPES).forEach(function(k){
-  var o=document.createElement('option');o.value=k;o.textContent=TYPES[k].name;
+  var o=document.createElement('option');o.value=k;o.textContent=TYPES[k].sname;
   typeSel.appendChild(o);
 });
 typeSel.value='quad';
+
+var cardsOpen=true,foldBtn=document.getElementById('fold');
+function applyFold(){
+  if(cardsEl)cardsEl.style.display=cardsOpen?'block':'none';
+  foldBtn.textContent=cardsOpen?'收起 ▴':'展开 ▾';
+  setTimeout(resize,0);
+}
+foldBtn.onclick=function(){cardsOpen=!cardsOpen;applyFold();};
+
 document.getElementById('add').onclick=function(){
+  if(!cardsOpen){cardsOpen=true;applyFold();}
   var c=newCurve(typeSel.value);
   c.open=true;
   curves.push(c);
   var el=buildCard(c);
   cardsEl.appendChild(el);
-  el.scrollIntoView({block:'center',behavior:'smooth'});
+  try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}
   draw();
 };
 document.getElementById('reset').onclick=resetView;
@@ -657,8 +671,8 @@ document.getElementById('save').onclick=function(){
 document.getElementById('clear').onclick=function(){
   curves=[];cardsEl.innerHTML='';draw();
 };
-document.getElementById('zin').onclick=function(){zoomAt(W/2,H/2,1.25);};
-document.getElementById('zout').onclick=function(){zoomAt(W/2,H/2,1/1.25);};
+document.getElementById('zin').onclick=function(){zoomBy(1.25);};
+document.getElementById('zout').onclick=function(){zoomBy(1/1.25);};
 
 /* ================== 启动 ================== */
 curves.push(newCurve('quad'));
