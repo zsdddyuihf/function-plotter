@@ -5,20 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>函数图像生成器</title>
+<meta http-equiv="cache-control" content="no-cache,no-store,must-revalidate">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overscroll-behavior:none}
+html{margin:0;height:100%;overflow-x:hidden;overscroll-behavior:none}
 body{
-  display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;
+  margin:0;width:100%;max-width:100%;min-height:100%;min-height:100dvh;
+  overflow-x:hidden;overflow-y:visible;touch-action:pan-y;
+  display:flex;flex-direction:column;
   padding-bottom:env(safe-area-inset-bottom,0px);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;
   font-size:15px;line-height:1.4;color:#1f2937;background:#f5f6f8;
   -webkit-text-size-adjust:100%;
 }
-header{flex:0 0 auto;background:#fff;border-bottom:1px solid #e6e8eb;padding:6px 10px}
+header{flex:0 0 auto;overflow:hidden;touch-action:pan-y;background:#fff;border-bottom:1px solid #e6e8eb;padding:6px 10px}
 .row{display:flex;align-items:center;gap:8px}
 .row+.row{margin-top:6px}
 h1{margin:0;font-size:15px;font-weight:600;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 .ver{font-size:11px;font-weight:400;color:#9aa1a9;margin-left:5px;vertical-align:1px}
 button{
   font-family:inherit;font-size:14px;color:#1f2937;background:#fff;
   border:1px solid #d7dbe0;border-radius:10px;padding:0 10px;height:40px;cursor:pointer;
@@ -32,7 +36,7 @@ select{
   font-family:inherit;font-size:14px;height:40px;border:1px solid #d7dbe0;border-radius:10px;
   background:#fff;padding:0 6px;flex:1 1 auto;min-width:0;color:#1f2937;
 }
-#cards{flex:0 1 auto;max-height:26vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 10px 0;background:#f5f6f8}
+#cards{flex:0 0 auto;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:8px 10px 0;background:#f5f6f8}
 .card{background:#fff;border:1px solid #e6e8eb;border-radius:12px;margin-bottom:8px;overflow:hidden}
 .chead{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;min-height:48px}
 .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
@@ -55,8 +59,8 @@ select{
 .opt{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid #e3e6ea;border-radius:10px;background:#fafbfc;font-size:13px;color:#4b5563}
 .opt input{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:#1a73e8}
 .info{margin-top:8px;font-size:12.5px;line-height:1.5;color:#6b7280;word-break:break-word}
-#cvwrap{flex:1 1 auto;position:relative;min-height:30vh;background:#fff;border-top:1px solid #e6e8eb}
-#cv{position:absolute;left:0;top:0;display:block;touch-action:none;background:#fff}
+#cvwrap{flex:1 1 auto;position:relative;min-height:max(220px,46vh);overflow:hidden;touch-action:pan-y;background:#fff;border-top:1px solid #e6e8eb}
+#cv{position:absolute;left:0;top:0;display:block;touch-action:pan-y;background:#fff}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;font-size:11px;color:#b3b8bf;pointer-events:none;white-space:nowrap;transition:opacity .5s}
 .zoom{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
 .zoom button{
@@ -82,7 +86,7 @@ select{
 <body>
 <header>
   <div class="row">
-    <h1>函数图像生成器</h1>
+    <h1>函数图像生成器<span class="ver">v4</span></h1>
     <button id="reset" title="回到默认范围（每小格 1 个单位）">重置</button>
     <button id="save" title="把当前画面导出为 PNG">保存图片</button>
     <button id="clear" class="danger" title="删除全部曲线">清空</button>
@@ -98,7 +102,7 @@ select{
 <div id="cvwrap">
   <canvas id="cv"></canvas>
   <div class="zoom"><button id="zin" title="放大">＋</button><button id="zout" title="缩小">－</button></div>
-  <div id="hint">每小格 = 1 个单位 · 视图固定，用 ＋ / － 缩放</div>
+  <div id="hint">每小格 = 1 个单位 · 只能上下滑 · 缩放用 ＋ / －</div>
 </div>
 <script>
 (function(){
@@ -602,38 +606,61 @@ function draw(){
   drawInfos();
 }
 
-/* ================== 交互：视图固定，只支持缩放，不支持拖动平移 ================== */
+/* ===== 交互：单指横划竖划都不动图（视图固定），双指捏合缩放，页面纵向照常滚动 ===== */
 var hintEl=document.getElementById('hint'),hintDone=false;
 function hideHint(){if(hintDone)return;hintDone=true;if(hintEl)hintEl.style.opacity='0';}
 setTimeout(hideHint,7000);
-var ptrs=new Map(),prevD=0;
-cv.addEventListener('pointerdown',function(e){
+var prevD=0;
+function touchDist(t){var a=t[0],b=t[1];return Math.sqrt((a.clientX-b.clientX)*(a.clientX-b.clientX)+(a.clientY-b.clientY)*(a.clientY-b.clientY));}
+cv.addEventListener('pointerdown',function(e){hideHint();},{passive:true});
+cv.addEventListener('touchstart',function(e){
   hideHint();
-  try{cv.setPointerCapture(e.pointerId);}catch(err){}
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  prevD=0;
-});
-cv.addEventListener('pointermove',function(e){
-  if(!ptrs.has(e.pointerId))return;
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size<2){prevD=0;return;}
-  var pts=Array.from(ptrs.values()),a=pts[0],b=pts[1];
-  var d=Math.hypot(a.x-b.x,a.y-b.y);
-  if(prevD>8&&d>8){
-    var f=d/prevD;
-    if(f<0.7)f=0.7;if(f>1.4)f=1.4;
-    zoomBy(f);
-  }
+  prevD=(e.touches.length===2)?touchDist(e.touches):0;
+},{passive:false});
+cv.addEventListener('touchmove',function(e){
+  if(e.touches.length!==2||!prevD)return;
+  var d=touchDist(e.touches);
+  if(prevD>8&&d>8){var f=d/prevD;if(f<0.7)f=0.7;if(f>1.4)f=1.4;zoomBy(f);}
   prevD=d;
-});
-function ptrEnd(e){ptrs.delete(e.pointerId);prevD=0;}
-cv.addEventListener('pointerup',ptrEnd);
-cv.addEventListener('pointercancel',ptrEnd);
-cv.addEventListener('lostpointercapture',ptrEnd);
+  if(e.cancelable){try{e.preventDefault();}catch(err){}}   /* 双指时不让页面滚动抢走手势 */
+},{passive:false});
+cv.addEventListener('touchend',function(e){if(e.touches.length<2)prevD=0;},{passive:true});
+cv.addEventListener('touchcancel',function(){prevD=0;},{passive:true});
 cv.addEventListener('wheel',function(e){
   e.preventDefault();
   zoomBy(e.deltaY<0?1.1:1/1.1);
 },{passive:false});
+
+/* ===== 整页防横向滑动：任何地方单指左右划都不会带动页面或曲线 ===== */
+(function(){
+  function inCards(t){return !!(t&&typeof t.closest==='function'&&t.closest('#cards'));}
+  function killScroll(){
+    if(document.documentElement&&document.documentElement.scrollLeft)document.documentElement.scrollLeft=0;
+    if(document.body&&document.body.scrollLeft)document.body.scrollLeft=0;
+  }
+  window.addEventListener('scroll',killScroll,{passive:true});
+  document.addEventListener('scroll',killScroll,{passive:true});
+  var sx=null,sy=null;
+  document.addEventListener('touchstart',function(e){
+    if(e.touches&&e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;}
+    else{sx=null;sy=null;}
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(sx===null||!e.touches||e.touches.length!==1)return;   /* 双指交给缩放逻辑 */
+    var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
+    if(inCards(e.target)){
+      if(Math.abs(dx)>Math.abs(dy)+6)e.preventDefault();     /* 卡片区：只允许上下滚动 */
+      return;
+    }
+    if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy))e.preventDefault();
+  },{passive:false});
+  function end(){sx=null;sy=null;}
+  document.addEventListener('touchend',end,{passive:true});
+  document.addEventListener('touchcancel',end,{passive:true});
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){
+    document.addEventListener(n,function(e){e.preventDefault();},{passive:false});
+  });
+})();
 
 /* ================== 顶部按钮 ================== */
 var typeSel=document.getElementById('typeSel');
@@ -682,10 +709,9 @@ curves[1].p.k=2;curves[1].p.b=1;
 renderCards();
 resize();
 window.addEventListener('resize',resize);
+/* 画布区尺寸一变（滚动条出现、折叠、键盘弹出）就重新适配，避免画布被裁掉右边 */
+if(window.ResizeObserver){try{new ResizeObserver(function(){resize();}).observe(document.getElementById('cvwrap'));}catch(e){}}
 window.addEventListener('orientationchange',function(){setTimeout(resize,300);});
-if(window.ResizeObserver){
-  try{new ResizeObserver(function(){resize();}).observe(document.getElementById('cvwrap'));}catch(e){}
-}
 })();
 </script>
 </body>
